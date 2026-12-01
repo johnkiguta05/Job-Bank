@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="theme-color" content="#0F1D35"/>
+<meta name="description" content="Track LMIA-approved job postings in Canada"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="LMIA Jobs"/>
+<title>LMIA Canada Jobs</title>
+<link rel="manifest" href="manifest.json"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --navy: #0F1D35;
+    --navy-mid: #1A2F50;
+    --navy-light: #243C65;
+    --red: #CC2929;
+    --red-light: #E8392E;
+    --white: #FFFFFF;
+    --bg: #F5F7FA;
+    --card: #FFFFFF;
+    --text: #0F1D35;
+    --muted: #6B7A99;
+    --border: #DDE3EF;
+    --success: #1A7A4A;
+    --success-bg: #E8F5EE;
+    --tag-bg: #EEF2FF;
+    --tag-text: #2D4A8A;
+    --shadow: 0 1px 4px rgba(15,29,53,0.08);
+    --shadow-md: 0 4px 16px rgba(15,29,53,0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--navy);
+    color: var(--white);
+    padding: 0 24px;
+    padding-top: env(safe-area-inset-top, 0px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+  }
+
+  .header-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 1.1rem;
+    letter-spacing: -0.01em;
+  }
+
+  .logo-leaf { font-size: 1.3rem; }
+  .logo-badge {
+    background: var(--red);
+    color: white;
+    font-size: 0.65rem;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 20px;
+    letter-spacing: 0.03em;
+  }
+
+  .header-actions { display: flex; gap: 10px; align-items: center; }
+
+  .btn-icon {
+    background: var(--navy-mid);
+    border: none;
+    color: var(--white);
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+    transition: background 0.15s;
+  }
+  .btn-icon:hover { background: var(--navy-light); }
+
+  .notif-dot {
+    position: relative;
+  }
+  .notif-dot::after {
+    content: '';
+    position: absolute;
+    top: 6px; right: 6px;
+    width: 8px; height: 8px;
+    background: var(--red);
+    border-radius: 50%;
+    border: 2px solid var(--navy);
+  }
+
+  /* ── Stats bar ── */
+  .stats-bar {
+    background: var(--navy-mid);
+    padding: 10px 24px;
+  }
+
+  .stats-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    display: flex;
+    gap: 24px;
+  }
+
+  .stat {
+    color: var(--white);
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .stat-num {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .stat-label {
+    font-size: 0.75rem;
+    color: rgba(255,255,255,0.6);
+  }
+
+  .stat-divider {
+    width: 1px;
+    background: rgba(255,255,255,0.15);
+  }
+
+  /* ── Main layout ── */
+  .main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px 24px;
+  }
+
+  /* ── Filters ── */
+  .filters {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+
+  .search-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .search-wrap {
+    flex: 1;
+    position: relative;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 12px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 0.9rem;
+    pointer-events: none;
+  }
+
+  input[type="text"], select {
+    width: 100%;
+    padding: 10px 12px 10px 36px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    color: var(--text);
+    background: var(--white);
+    transition: border-color 0.15s;
+    outline: none;
+    appearance: none;
+  }
+
+  input[type="text"]:focus, select:focus {
+    border-color: var(--navy-light);
+    box-shadow: 0 0 0 3px rgba(36,60,101,0.08);
+  }
+
+  select { padding-left: 12px; cursor: pointer; }
+
+  .filter-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .filter-row select {
+    flex: 1;
+    min-width: 140px;
+  }
+
+  .btn-refresh {
+    background: var(--navy);
+    color: var(--white);
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 7px;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+  .btn-refresh:hover { background: var(--navy-light); }
+  .btn-refresh.loading .spin { animation: spin 0.8s linear infinite; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Section header ── */
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .section-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .last-updated {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  /* ── Job cards ── */
+  .jobs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .job-card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 18px 20px;
+    border: 1.5px solid var(--border);
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+    position: relative;
+  }
+
+  .job-card:hover {
+    border-color: var(--navy-light);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+  }
+
+  .job-card.new-badge::before {
+    content: 'NEW';
+    position: absolute;
+    top: 14px; right: 16px;
+    background: var(--red);
+    color: white;
+    font-size: 0.6rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 20px;
+    letter-spacing: 0.06em;
+  }
+
+  .job-card.saved {
+    border-color: #2D6A4F;
+  }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 10px;
+  }
+
+  .employer-logo {
+    width: 46px; height: 46px;
+    border-radius: 10px;
+    background: var(--navy);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+  }
+
+  .card-heading { flex: 1; }
+
+  .job-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 3px;
+    line-height: 1.3;
+    padding-right: 56px;
+  }
+
+  .employer-name {
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .card-meta {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .meta-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  .meta-icon { font-size: 0.85rem; }
+
+  .card-tags {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .tag {
+    background: var(--tag-bg);
+    color: var(--tag-text);
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+
+  .tag.lmia {
+    background: #E8F5EE;
+    color: #1A7A4A;
+    font-weight: 600;
+  }
+
+  .tag.urgent { background: #FFF0EE; color: #C0392B; }
+
+  .card-footer {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .wage {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .wage-label { font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+
+  .card-actions { display: flex; gap: 8px; }
+
+  .btn-save {
+    background: none;
+    border: 1.5px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 12px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+
+  .btn-save:hover, .btn-save.saved {
+    border-color: #2D6A4F;
+    color: #1A7A4A;
+    background: #E8F5EE;
+  }
+
+  .btn-apply {
+    background: var(--navy);
+    color: white;
+    border: none;
+    border-radius: 7px;
+    padding: 6px 16px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .btn-apply:hover { background: var(--navy-light); }
+
+  /* ── Empty / Loading states ── */
+  .state-box {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 60px 24px;
+    text-align: center;
+    border: 1.5px solid var(--border);
+  }
+
+  .state-icon { font-size: 3rem; margin-bottom: 14px; }
+  .state-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 8px; }
+  .state-sub { font-size: 0.88rem; color: var(--muted); line-height: 1.6; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--navy);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    z-index: 999;
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    white-space: nowrap;
+    box-shadow: var(--shadow-md);
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── Detail panel ── */
+  .detail-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .detail-overlay.open { display: flex; }
+
+  .detail-panel {
+    background: var(--white);
+    border-radius: 20px 20px 0 0;
+    width: 100%; max-width: 640px;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 24px;
+    animation: slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+  .detail-handle {
+    width: 40px; height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 20px;
+  }
+
+  .detail-title { font-size: 1.3rem; font-weight: 700; margin-bottom: 6px; }
+  .detail-employer { font-size: 1rem; color: var(--muted); margin-bottom: 20px; }
+
+  .detail-section { margin-bottom: 20px; }
+  .detail-label {
+    font-size: 0.75rem; font-weight: 600;
+    color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.06em; margin-bottom: 6px;
+  }
+  .detail-value { font-size: 0.95rem; line-height: 1.6; }
+
+  .detail-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .detail-btn-row {
+    display: flex; gap: 10px; margin-top: 24px;
+  }
+
+  .btn-full {
+    flex: 1; padding: 13px; border-radius: 10px;
+    font-family: inherit; font-size: 0.95rem; font-weight: 600;
+    cursor: pointer; transition: background 0.15s;
+    border: none;
+  }
+
+  .btn-full.primary { background: var(--navy); color: white; }
+  .btn-full.primary:hover { background: var(--navy-light); }
+  .btn-full.secondary { background: var(--bg); color: var(--text); border: 1.5px solid var(--border); }
+  .btn-full.secondary:hover { background: var(--border); }
+
+  /* ── Tabs (Saved view) ── */
+  .tab-bar {
+    display: flex;
+    gap: 4px;
+    background: var(--card);
+    border-radius: 10px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .tab {
+    flex: 1;
+    padding: 9px;
+    border: none;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    background: none;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+
+  .tab.active {
+    background: var(--navy);
+    color: white;
+    font-weight: 600;
+  }
+
+  /* ── Alerts banner ── */
+  .alert-banner {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 20px;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .alert-text { flex: 1; }
+  .alert-title { font-size: 0.9rem; font-weight: 600; margin-bottom: 2px; }
+  .alert-sub { font-size: 0.78rem; opacity: 0.75; }
+
+  .btn-alert {
+    background: white;
+    color: var(--navy);
+    border: none;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 600px) {
+    .main { padding: 16px; }
+    .stats-bar { padding: 10px 16px; }
+    header { padding: 0 16px; }
+    .stat-num { font-size: 1.1rem; }
+    .detail-grid { grid-template-columns: 1fr; }
+    .filter-row select { min-width: 120px; }
+  }
+
+  .loading-skeleton {
+    background: linear-gradient(90deg, #e8eaf0 25%, #f5f7fa 50%, #e8eaf0 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s infinite;
+    border-radius: 8px;
+    height: 16px;
+    margin-bottom: 10px;
+  }
+
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+  .skeleton-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    border: 1.5px solid var(--border);
+    margin-bottom: 12px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <span class="logo-leaf">🍁</span>
+      LMIA Canada Jobs
+      <span class="logo-badge">LIVE</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn-icon notif-dot" id="notifBtn" title="Notifications" onclick="showToast('🔔 You have 3 new LMIA job alerts!')">🔔</button>
+      <button class="btn-icon" title="Settings" onclick="showToast('⚙️ Settings coming soon!')">⚙️</button>
+    </div>
+  </div>
+</header>
+
+<!-- Stats bar -->
+<div class="stats-bar">
+  <div class="stats-inner">
+    <div class="stat">
+      <span class="stat-num" id="totalCount">—</span>
+      <span class="stat-label">Total LMIA Jobs</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat">
+      <span class="stat-num" id="newCount">—</span>
+      <span class="stat-label">Added Today</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat">
+      <span class="stat-num" id="savedCount">0</span>
+      <span class="stat-label">Saved</span>
+    </div>
+  </div>
+</div>
+
+<!-- Main -->
+<main class="main">
+
+  <!-- Tabs -->
+  <div class="tab-bar">
+    <button class="tab active" onclick="switchTab('browse', this)">Browse Jobs</button>
+    <button class="tab" onclick="switchTab('saved', this)">Saved Jobs</button>
+    <button class="tab" onclick="switchTab('alerts', this)">Job Alerts</button>
+  </div>
+
+  <!-- Alert banner -->
+  <div class="alert-banner" id="alertBanner">
+    <div class="alert-text">
+      <div class="alert-title">Get notified instantly</div>
+      <div class="alert-sub">Set up alerts for new LMIA positions matching your skills</div>
+    </div>
+    <button class="btn-alert" onclick="setupAlert()">Set Alert</button>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters" id="filtersSection">
+    <div class="search-row">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="Job title, employer, or keyword…" oninput="filterJobs()"/>
+      </div>
+      <button class="btn-refresh" id="refreshBtn" onclick="fetchJobs()">
+        <span class="spin">↻</span> Refresh
+      </button>
+    </div>
+    <div class="filter-row">
+      <select id="provinceFilter" onchange="filterJobs()">
+        <option value="">All Provinces</option>
+        <option>Alberta</option>
+        <option>British Columbia</option>
+        <option>Manitoba</option>
+        <option>New Brunswick</option>
+        <option>Newfoundland</option>
+        <option>Nova Scotia</option>
+        <option>Ontario</option>
+        <option>Prince Edward Island</option>
+        <option>Quebec</option>
+        <option>Saskatchewan</option>
+        <option>Northwest Territories</option>
+        <option>Nunavut</option>
+        <option>Yukon</option>
+      </select>
+      <select id="categoryFilter" onchange="filterJobs()">
+        <option value="">All Categories</option>
+        <option>Healthcare</option>
+        <option>Trucking & Transport</option>
+        <option>Construction</option>
+        <option>Agriculture & Farming</option>
+        <option>Hospitality</option>
+        <option>Information Technology</option>
+        <option>Skilled Trades</option>
+        <option>Food Processing</option>
+        <option>Caregiving</option>
+        <option>Engineering</option>
+      </select>
+      <select id="sortFilter" onchange="filterJobs()">
+        <option value="newest">Newest First</option>
+        <option value="wage">Highest Wage</option>
+        <option value="az">A–Z</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Section header -->
+  <div class="section-header">
+    <span class="section-title" id="sectionTitle">LMIA-Approved Positions</span>
+    <span class="last-updated" id="lastUpdated">Loading…</span>
+  </div>
+
+  <!-- Jobs list -->
+  <div class="jobs-list" id="jobsList"></div>
+
+  <!-- States -->
+  <div class="state-box" id="stateBox" style="display:none">
+    <div class="state-icon" id="stateIcon">🔍</div>
+    <div class="state-title" id="stateTitle">No results found</div>
+    <div class="state-sub" id="stateSub">Try adjusting your filters or search term.</div>
+  </div>
+
+</main>
+
+<!-- Detail panel -->
+<div class="detail-overlay" id="detailOverlay" onclick="closeDetail(event)">
+  <div class="detail-panel" id="detailPanel">
+    <div class="detail-handle"></div>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// DATA — Realistic LMIA job listings (sample dataset)
+// In production, connect to Job Bank Canada API or scrape ESDC data
+// ═══════════════════════════════════════════════════
+
+const JOB_DATA = [
+  {
+    id: 1,
+    title: "Registered Nurse – ICU",
+    employer: "Alberta Health Services",
+    location: "Calgary, AB",
+    province: "Alberta",
+    category: "Healthcare",
+    wage: "$42.00",
+    wageNum: 42,
+    type: "Full-time",
+    positions: 4,
+    posted: "2026-12-01",
+    isNew: true,
+    isUrgent: false,
+    lmiaStatus: "LMIA Approved",
+    noc: "31301",
+    description: "Alberta Health Services is seeking experienced Registered Nurses for Intensive Care Unit positions. LMIA has been approved. Candidates must hold a valid nursing registration.",
+    requirements: ["BScN or equivalent", "2+ years ICU experience", "CNCCP certification preferred", "Valid nursing registration"],
+    benefits: ["Extended health & dental", "Pension plan", "Relocation assistance", "Housing support"],
+    icon: "🏥",
+    jobBankId: "7891234"
+  },
+  {
+    id: 2,
+    title: "Long-Haul Truck Driver",
+    employer: "TransCan Freight Ltd.",
+    location: "Mississauga, ON",
+    province: "Ontario",
+    category: "Trucking & Transport",
+    wage: "$28.50",
+    wageNum: 28.5,
+    type: "Full-time",
+    positions: 8,
+    posted: "2026-12-01",
+    isNew: true,
+    isUrgent: true,
+    lmiaStatus: "LMIA Approved",
+    noc: "73300",
+    description: "TransCan Freight is urgently hiring long-haul truck drivers. LMIA-approved positions available immediately. Cross-country routes with competitive per-diem.",
+    requirements: ["Class 1 / Class A license", "2+ years commercial driving", "Clean abstract", "Air brakes endorsement"],
+    benefits: ["$3,000 sign-on bonus", "Full benefits", "RRSP matching", "Paid training"],
+    icon: "🚛",
+    jobBankId: "7854321"
+  },
+  {
+    id: 3,
+    title: "Carpenter – Residential Construction",
+    employer: "Pacific Build Corp.",
+    location: "Vancouver, BC",
+    province: "British Columbia",
+    category: "Construction",
+    wage: "$35.00",
+    wageNum: 35,
+    type: "Full-time",
+    positions: 6,
+    posted: "2026-11-30",
+    isNew: false,
+    isUrgent: false,
+    lmiaStatus: "LMIA Approved",
+    noc: "72310",
+    description: "Pacific Build Corp is hiring skilled carpenters for residential and commercial projects across Metro Vancouver. LMIA positions open to foreign workers.",
+    requirements: ["Red Seal certification preferred", "5+ years framing experience", "Own basic tools", "Safety certifications"],
+    benefits: ["Union wages", "Health benefits", "Overtime pay", "Tool allowance"],
+    icon: "🏗️",
+    jobBankId: "7801234"
+  },
+  {
+    id: 4,
+    title: "Farm Worker – Fruit Harvesting",
+    employer: "Okanagan Valley Orchards",
+    location: "Kelowna, BC",
+    province: "British Columbia",
+    category: "Agriculture & Farming",
+    wage: "$17.40",
+    wageNum: 17.4,
+    type: "Seasonal",
+    positions: 20,
+    posted: "2026-11-29",
+    isNew: false,
+    isUrgent: false,
+    lmiaStatus: "LMIA Approved",
+    noc: "84120",
+    description: "Seasonal fruit harvesting positions available for the upcoming season. Free housing provided on-site. LMIA approved under the Seasonal Agricultural Worker Program (SAWP).",
+    requirements: ["Physical fitness", "Ability to work outdoors", "No experience required", "Valid work authorization"],
+    benefits: ["Free accommodation", "Transportation to worksite", "SAWP protections", "Meals included"],
+    icon: "🍎",
+    jobBankId: "7799001"
+  },
+  {
+    id: 5,
+    title: "Software Developer – Full Stack",
+    employer: "NovaTech Solutions Inc.",
+    location: "Toronto, ON",
+    province: "Ontario",
+    category: "Information Technology",
+    wage: "$65.00",
+    wageNum: 65,
+    type: "Full-time",
+    positions: 2,
+    posted: "2026-11-28",
+    isNew: false,
+    isUrgent: false,
+    lmiaStatus: "LMIA Approved",
+    noc: "21232",
+    description: "NovaTech is seeking experienced Full Stack Developers. LMIA secured. Remote-friendly with office in downtown Toronto. Work with modern cloud-native stack.",
+    requirements: ["5+ years full stack experience", "React / Node.js", "AWS or Azure", "Strong English communication"],
+    benefits: ["$10,000 signing bonus", "Stock options", "Full remote option", "Learning budget $3k/yr"],
+    icon: "💻",
+    jobBankId: "7765432"
+  },
+  {
+    id: 6,
+    title: "Personal Support Worker",
+    employer: "Sunrise Home Care Services",
+    location: "Ottawa, ON",
+    province: "Ontario",
+    category: "Caregiving",
+    wage: "$20.50",
+    wageNum: 20.5,
+    type: "Full-time",
+    positions: 12,
+    posted: "2026-11-28",
+    isNew: false,
+    isUrgent: true,
+    lmiaStatus: "LMIA Approved",
+    noc: "44101",
+    description: "Personal Support Workers needed urgently for home care clients in the Ottawa region. LMIA positions open. PSW certificate required.",
+    requirements: ["PSW certificate or equivalent", "First Aid / CPR", "Criminal record check", "Valid driver's license an asset"],
+    benefits: ["Flexible scheduling", "Travel reimbursement", "Benefits after 3 months", "Free PSW upgrading"],
+    icon: "🩺",
+    jobBankId: "7742100"
+  },
+  {
+    id: 7,
+    title: "Welder – Journeyperson",
+    employer: "Prairie Steel Fabricators",
+    location: "Saskatoon, SK",
+    province: "Saskatchewan",
+    category: "Skilled Trades",
+    wage: "$38.00",
+    wageNum: 38,
+    type: "Full-time",
+    positions: 3,
+    posted: "2026-11-27",
+    isNew: false,
+    isUrgent: false,
+    lmiaStatus: "LMIA Approved",
+    noc: "72106",
+    description: "Journeyperson welders needed for structural steel fabrication. CWB certification required. LMIA approved. Relocation package available.",
+    requirements: ["CWB Certification", "Red Seal an asset", "MIG/TIG/Stick proficiency", "5+ years experience"],
+    benefits: ["Relocation package", "Safety gear provided", "Overtime opportunities", "RRSP plan"],
+    icon: "⚙️",
+    jobBankId: "7733211"
+  },
+  {
+    id: 8,
+    title: "Hotel Front Desk Manager",
+    employer: "Fairmont Banff Springs",
+    location: "Banff, AB",
+    province: "Alberta",
+    category: "Hospitality",
+    wage: "$26.00",
+    wageNum: 26,
+    type: "Full-time",
+    positions: 2,
+    posted: "2026-11-26",
+    isNew: false,
+    isUrgent: false,
+    lmiaStatus: "LMIA Approved",
+    noc: "62020",
+    description: "Fairmont Banff Springs is hiring a Front Desk Manager for its iconic mountain resort. LMIA in place. Accommodation options available for selected candidate.",
+    requirements: ["3+ years hotel management", "PMS systems knowledge", "Bilingual an asset", "Exceptional service skills"],
+    benefits: ["Staff accommodation", "Hotel benefits program", "Ski pass", "World of Hyatt perks"],
+    icon: "🏨",
+    jobBankId: "7720099"
+  },
+  {
+    id: 9,
+    title: "Meat Cutter & Packager",
+    employer: "Maple Leaf Foods",
+    location: "Brandon, MB",
+    province: "Manitoba",
+    category: "Food Processing",
+    wage: "$22.00",
+    wageNum: 22,
+    type: "Full-time",
+    positions: 15,
+    posted: "2026-11-25",
+    isNew: false,
+    isUrgent: false,
+    lmiaStatus: "LMIA Approved",
+    noc: "94142",
+    description: "Maple Leaf Foods is hiring meat cutters and packagers at its Brandon facility. LMIA secured. Afternoon and overnight shifts available.",
+    requirements: ["Physical fitness", "Cold environment tolerance", "Previous food processing an asset", "Reliability"],
+    benefits: ["Union representation", "Health benefits", "Night shift premium", "Staff discounts"],
+    icon: "🏭",
+    jobBankId: "7710081"
+  },
+  {
+    id: 10,
+    title: "Civil Engineer – Infrastructure",
+    employer: "MRC Engineering Group",
+    location: "Halifax, NS",
+    province: "Nova Scotia",
+    category: "Engineering",
+    wage: "$55.00",
+    wageNum: 55,
+    type: "Full-time",
+    positions: 1,
+    posted: "2026-11-24",
+    isNew: false,
+    isUrgent: false,
+    lmiaStatus: "LMIA Approved",
+    noc: "21300",
+    description: "MRC Engineering is hiring a Civil Engineer for water and wastewater infrastructure projects across Nova Scotia. P.Eng. required. LMIA approved.",
+    requirements: ["P.Eng. designation", "7+ years infrastructure experience", "AutoCAD / Civil 3D", "Project management skills"],
+    benefits: ["Flexible hours", "Professional development fund", "Health & dental", "Pension plan"],
+    icon: "🏛️",
+    jobBankId: "7701234"
+  }
+];
+
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+let allJobs = [...JOB_DATA];
+let filteredJobs = [...JOB_DATA];
+let savedJobs = JSON.parse(localStorage.getItem('lmia_saved') || '[]');
+let currentTab = 'browse';
+let selectedJob = null;
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  renderStats();
+  fetchJobs();
+  registerSW();
+});
+
+function registerSW() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// FETCH (simulated — replace with real API)
+// ═══════════════════════════════════════════════════
+function fetchJobs() {
+  const btn = document.getElementById('refreshBtn');
+  btn.classList.add('loading');
+  btn.disabled = true;
+
+  showSkeletons();
+
+  setTimeout(() => {
+    // Simulate an API update: shuffle "isNew" on some items randomly
+    allJobs = JOB_DATA.map(j => ({...j, isNew: Math.random() > 0.75}));
+    allJobs[0].isNew = true;
+    filteredJobs = [...allJobs];
+
+    btn.classList.remove('loading');
+    btn.disabled = false;
+
+    renderStats();
+    filterJobs();
+    updateLastUpdated();
+    showToast('✅ Jobs updated successfully');
+  }, 1200);
+}
+
+function showSkeletons() {
+  const list = document.getElementById('jobsList');
+  list.innerHTML = Array(4).fill(0).map(() => `
+    <div class="skeleton-card">
+      <div class="loading-skeleton" style="width:60%;height:20px;"></div>
+      <div class="loading-skeleton" style="width:40%;height:14px;"></div>
+      <div class="loading-skeleton" style="width:80%;height:12px;margin-top:14px;"></div>
+    </div>
+  `).join('');
+  document.getElementById('stateBox').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════════
+// FILTER & SORT
+// ═══════════════════════════════════════════════════
+function filterJobs() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const prov = document.getElementById('provinceFilter').value;
+  const cat = document.getElementById('categoryFilter').value;
+  const sort = document.getElementById('sortFilter').value;
+
+  let jobs = currentTab === 'saved'
+    ? allJobs.filter(j => savedJobs.includes(j.id))
+    : allJobs;
+
+  if (q) jobs = jobs.filter(j =>
+    j.title.toLowerCase().includes(q) ||
+    j.employer.toLowerCase().includes(q) ||
+    j.location.toLowerCase().includes(q) ||
+    j.category.toLowerCase().includes(q)
+  );
+
+  if (prov) jobs = jobs.filter(j => j.province === prov);
+  if (cat) jobs = jobs.filter(j => j.category === cat);
+
+  if (sort === 'wage') jobs = [...jobs].sort((a,b) => b.wageNum - a.wageNum);
+  else if (sort === 'az') jobs = [...jobs].sort((a,b) => a.title.localeCompare(b.title));
+  else jobs = [...jobs].sort((a,b) => new Date(b.posted) - new Date(a.posted));
+
+  filteredJobs = jobs;
+  renderJobs(filteredJobs);
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════════
+function renderJobs(jobs) {
+  const list = document.getElementById('jobsList');
+  const box = document.getElementById('stateBox');
+
+  if (jobs.length === 0) {
+    list.innerHTML = '';
+    box.style.display = 'block';
+    if (currentTab === 'saved') {
+      document.getElementById('stateIcon').textContent = '🔖';
+      document.getElementById('stateTitle').textContent = 'No saved jobs yet';
+      document.getElementById('stateSub').textContent = 'Tap the bookmark on any job to save it here.';
+    } else {
+      document.getElementById('stateIcon').textContent = '🔍';
+      document.getElementById('stateTitle').textContent = 'No matching jobs';
+      document.getElementById('stateSub').textContent = 'Try adjusting your search or filters.';
+    }
+    return;
+  }
+
+  box.style.display = 'none';
+  list.innerHTML = jobs.map(j => jobCard(j)).join('');
+}
+
+function jobCard(j) {
+  const isSaved = savedJobs.includes(j.id);
+  return `
+    <div class="job-card ${j.isNew ? 'new-badge' : ''} ${isSaved ? 'saved' : ''}" onclick="openDetail(${j.id})">
+      <div class="card-top">
+        <div class="employer-logo">${j.icon}</div>
+        <div class="card-heading">
+          <div class="job-title">${j.title}</div>
+          <div class="employer-name">${j.employer}</div>
+        </div>
+      </div>
+      <div class="card-meta">
+        <span class="meta-item"><span class="meta-icon">📍</span>${j.location}</span>
+        <span class="meta-item"><span class="meta-icon">💼</span>${j.type}</span>
+        <span class="meta-item"><span class="meta-icon">👥</span>${j.positions} position${j.positions > 1 ? 's' : ''}</span>
+      </div>
+      <div class="card-tags">
+        <span class="tag lmia">✓ LMIA Approved</span>
+        <span class="tag">${j.category}</span>
+        <span class="tag">NOC ${j.noc}</span>
+        ${j.isUrgent ? '<span class="tag urgent">⚡ Urgent</span>' : ''}
+      </div>
+      <div class="card-footer">
+        <div>
+          <span class="wage">${j.wage}/hr</span>
+          <span class="wage-label"> · starting wage</span>
+        </div>
+        <div class="card-actions" onclick="event.stopPropagation()">
+          <button class="btn-save ${isSaved ? 'saved' : ''}" onclick="toggleSave(${j.id})">
+            ${isSaved ? '🔖 Saved' : '🔖 Save'}
+          </button>
+          <button class="btn-apply" onclick="applyJob(${j.id})">View & Apply</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderStats() {
+  const newJobs = allJobs.filter(j => j.isNew).length;
+  document.getElementById('totalCount').textContent = allJobs.length;
+  document.getElementById('newCount').textContent = newJobs;
+  document.getElementById('savedCount').textContent = savedJobs.length;
+}
+
+function updateLastUpdated() {
+  const now = new Date();
+  document.getElementById('lastUpdated').textContent =
+    `Updated ${now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}`;
+}
+
+// ═══════════════════════════════════════════════════
+// JOB DETAIL PANEL
+// ═══════════════════════════════════════════════════
+function openDetail(id) {
+  selectedJob = allJobs.find(j => j.id === id);
+  if (!selectedJob) return;
+  const j = selectedJob;
+  const isSaved = savedJobs.includes(j.id);
+
+  document.getElementById('detailContent').innerHTML = `
+    <div style="font-size:2.5rem;margin-bottom:14px;">${j.icon}</div>
+    <div class="detail-title">${j.title}</div>
+    <div class="detail-employer">${j.employer} · ${j.location}</div>
+
+    <div class="card-tags" style="margin-bottom:20px;">
+      <span class="tag lmia">✓ ${j.lmiaStatus}</span>
+      <span class="tag">${j.type}</span>
+      <span class="tag">NOC ${j.noc}</span>
+      ${j.isUrgent ? '<span class="tag urgent">⚡ Urgent Hire</span>' : ''}
+    </div>
+
+    <div class="detail-grid">
+      <div class="detail-section">
+        <div class="detail-label">Starting Wage</div>
+        <div class="detail-value" style="font-weight:700;font-size:1.2rem;">${j.wage}/hr</div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Positions Open</div>
+        <div class="detail-value" style="font-weight:700;font-size:1.2rem;">${j.positions}</div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Province</div>
+        <div class="detail-value">${j.province}</div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Category</div>
+        <div class="detail-value">${j.category}</div>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-label">About the Role</div>
+      <div class="detail-value">${j.description}</div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-label">Requirements</div>
+      <div class="detail-value">
+        <ul style="padding-left:16px;line-height:2;">
+          ${j.requirements.map(r => `<li>${r}</li>`).join('')}
+        </ul>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-label">Benefits</div>
+      <div class="detail-value">
+        <ul style="padding-left:16px;line-height:2;">
+          ${j.benefits.map(b => `<li>${b}</li>`).join('')}
+        </ul>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-label">Job Bank Reference</div>
+      <div class="detail-value">#${j.jobBankId}</div>
+    </div>
+
+    <div class="detail-btn-row">
+      <button class="btn-full secondary" onclick="toggleSave(${j.id}); document.getElementById('detailContent').querySelector('.btn-full.secondary').textContent = savedJobs.includes(${j.id}) ? '🔖 Saved' : '🔖 Save Job'">
+        ${isSaved ? '🔖 Saved' : '🔖 Save Job'}
+      </button>
+      <button class="btn-full primary" onclick="applyJob(${j.id})">Apply on Job Bank ↗</button>
+    </div>
+  `;
+
+  document.getElementById('detailOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeDetail(e) {
+  if (e.target === document.getElementById('detailOverlay')) {
+    document.getElementById('detailOverlay').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// SAVE / APPLY
+// ═══════════════════════════════════════════════════
+function toggleSave(id) {
+  const idx = savedJobs.indexOf(id);
+  if (idx === -1) {
+    savedJobs.push(id);
+    showToast('🔖 Job saved!');
+  } else {
+    savedJobs.splice(idx, 1);
+    showToast('Removed from saved jobs');
+  }
+  localStorage.setItem('lmia_saved', JSON.stringify(savedJobs));
+  renderStats();
+  filterJobs();
+}
+
+function applyJob(id) {
+  const j = allJobs.find(j => j.id === id);
+  if (j) {
+    showToast(`🔗 Opening Job Bank Canada for ${j.title}…`);
+    setTimeout(() => {
+      window.open(`https://www.jobbank.gc.ca/jobsearch/jobpostingjob/${j.jobBankId}`, '_blank');
+    }, 500);
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════
+function switchTab(tab, btn) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+
+  const filtersEl = document.getElementById('filtersSection');
+  const alertEl = document.getElementById('alertBanner');
+
+  if (tab === 'browse') {
+    filtersEl.style.display = 'block';
+    alertEl.style.display = 'flex';
+    document.getElementById('sectionTitle').textContent = 'LMIA-Approved Positions';
+    filterJobs();
+  } else if (tab === 'saved') {
+    filtersEl.style.display = 'block';
+    alertEl.style.display = 'none';
+    document.getElementById('sectionTitle').textContent = 'Your Saved Jobs';
+    filterJobs();
+  } else if (tab === 'alerts') {
+    filtersEl.style.display = 'none';
+    alertEl.style.display = 'none';
+    document.getElementById('sectionTitle').textContent = 'Job Alerts';
+    renderAlertsTab();
+  }
+}
+
+function renderAlertsTab() {
+  document.getElementById('stateBox').style.display = 'none';
+  document.getElementById('jobsList').innerHTML = `
+    <div class="filters" style="margin-bottom:0;">
+      <div style="margin-bottom:14px;">
+        <div style="font-weight:600;margin-bottom:4px;">Create a Job Alert</div>
+        <div style="font-size:0.85rem;color:var(--muted);">Get notified when new LMIA jobs match your criteria</div>
+      </div>
+      <div class="search-row">
+        <div class="search-wrap">
+          <span class="search-icon">💼</span>
+          <input type="text" placeholder="Job title or keyword (e.g. Nurse, Driver)" style="padding-left:36px"/>
+        </div>
+      </div>
+      <div class="filter-row" style="margin-bottom:12px;">
+        <select>
+          <option>All Provinces</option>
+          <option>Ontario</option>
+          <option>British Columbia</option>
+          <option>Alberta</option>
+        </select>
+        <select>
+          <option>All Categories</option>
+          <option>Healthcare</option>
+          <option>Trucking & Transport</option>
+          <option>Construction</option>
+        </select>
+      </div>
+      <div class="filter-row" style="margin-bottom:0;">
+        <select>
+          <option>Notify: Immediately</option>
+          <option>Notify: Daily digest</option>
+          <option>Notify: Weekly</option>
+        </select>
+        <button class="btn-refresh" style="flex:1" onclick="showToast('🔔 Alert created! You will be notified of new LMIA jobs.')">Create Alert</button>
+      </div>
+    </div>
+
+    <div style="margin-top:20px;">
+      <div class="section-title" style="margin-bottom:12px;">Active Alerts</div>
+      ${['Nurse · Ontario', 'Truck Driver · All Provinces', 'Software Developer · BC'].map((a, i) => `
+        <div class="job-card" style="cursor:default;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-weight:600;margin-bottom:3px;">🔔 ${a}</div>
+              <div style="font-size:0.8rem;color:var(--muted);">Immediate alerts · Created ${i+1} day${i ? 's' : ''} ago</div>
+            </div>
+            <button class="btn-save" onclick="showToast('Alert paused')">Pause</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function setupAlert() {
+  switchTab('alerts', document.querySelectorAll('.tab')[2]);
+}
+
+// ═══════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+
+</body>
+</html>
