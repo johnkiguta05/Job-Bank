@@ -2,15 +2,24 @@
   "name": "LMIA Canada Jobs",
   "short_name": "LMIA Jobs",
   "description": "Track LMIA-approved job postings in Canada",
-  "start_url": "/",
+  "start_url": "/Job-Bank/",
+  "scope": "/Job-Bank/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#0F1D35",
   "theme_color": "#0F1D35",
   "icons": [
     {
-      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' fill='%230F1D35'/><text y='130' x='20' font-size='120' font-family='sans-serif'>🍁</text></svg>",
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' fill='%230F1D35'/><text y='140' x='18' font-size='130' font-family='sans-serif'>🍁</text></svg>",
       "sizes": "192x192",
-      "type": "image/svg+xml"
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' fill='%230F1D35'/><text y='380' x='48' font-size='340' font-family='sans-serif'>🍁</text></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }
