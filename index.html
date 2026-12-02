@@ -1068,27 +1068,221 @@ self.addEventListener('fetch', e => {
 // ═══════════════════════════════════════════════════
 // FETCH (simulated — replace with real API)
 // ═══════════════════════════════════════════════════
-function fetchJobs() {
+// ═══════════════════════════════════════════════════
+// REAL LMIA DATA — Government of Canada Open Data
+// Source: ESDC Positive LMIA Employers List (open.canada.ca)
+// Licence: Open Government Licence – Canada
+// ═══════════════════════════════════════════════════
+
+const CORS_PROXY = 'https://corsproxy.io/?url=';
+const LMIA_DATASET_ID = '90fed587-1364-4f33-a9ee-208181dc0b97';
+const CKAN_API = `https://open.canada.ca/data/api/action/package_show?id=${LMIA_DATASET_ID}`;
+
+async function fetchJobs() {
   const btn = document.getElementById('refreshBtn');
   btn.classList.add('loading');
   btn.disabled = true;
-
   showSkeletons();
+  showToast('🇨🇦 Fetching live LMIA data from Government of Canada…');
 
-  setTimeout(() => {
-    // Simulate an API update: shuffle "isNew" on some items randomly
-    allJobs = JOB_DATA.map(j => ({...j, isNew: Math.random() > 0.75}));
-    allJobs[0].isNew = true;
+  try {
+    const jobs = await fetchLMIAData();
+    if (jobs && jobs.length > 0) {
+      allJobs = jobs;
+      filteredJobs = [...allJobs];
+      renderStats();
+      filterJobs();
+      updateLastUpdated();
+      showToast(`✅ Loaded ${jobs.length} real LMIA-approved employers`);
+    } else {
+      throw new Error('Empty dataset');
+    }
+  } catch (err) {
+    console.warn('Live data unavailable, using demo data:', err);
+    allJobs = JOB_DATA.map(j => ({...j}));
     filteredJobs = [...allJobs];
-
-    btn.classList.remove('loading');
-    btn.disabled = false;
-
     renderStats();
     filterJobs();
     updateLastUpdated();
-    showToast('✅ Jobs updated successfully');
-  }, 1200);
+    showToast('⚠️ Could not reach live data. Showing demo data.');
+  } finally {
+    btn.classList.remove('loading');
+    btn.disabled = false;
+  }
+}
+
+async function fetchLMIAData() {
+  // Step 1: Ask CKAN for the list of resources in the LMIA employers dataset
+  const metaResp = await fetch(CORS_PROXY + encodeURIComponent(CKAN_API));
+  if (!metaResp.ok) throw new Error('CKAN metadata fetch failed');
+  const meta = await metaResp.json();
+
+  // Step 2: Find the most recent English CSV
+  const resources = meta.result.resources || [];
+  const enCSVs = resources.filter(r => {
+    const isCSV = (r.format || '').toUpperCase() === 'CSV';
+    const url = (r.url || '').toLowerCase();
+    const isEn = url.includes('_en') || (!url.includes('_fr') && !url.includes('_f.'));
+    return isCSV && isEn;
+  });
+  enCSVs.sort((a, b) => new Date(b.created || 0) - new Date(a.created || 0));
+
+  if (!enCSVs.length) throw new Error('No English CSV resource found');
+  const csvUrl = enCSVs[0].url;
+  console.log('📄 Fetching LMIA CSV:', csvUrl);
+
+  // Step 3: Fetch the CSV through CORS proxy
+  const csvResp = await fetch(CORS_PROXY + encodeURIComponent(csvUrl));
+  if (!csvResp.ok) throw new Error('CSV download failed');
+  const csvText = await csvResp.text();
+
+  // Step 4: Parse and return
+  return parseLMIACSV(csvText);
+}
+
+function parseLMIACSV(text) {
+  const lines = text.trim().split(/\r?\n/);
+  if (lines.length < 2) return [];
+
+  const rawHeaders = parseCSVRow(lines[0]);
+  const headers = rawHeaders.map(h => h.toLowerCase().trim());
+
+  // Flexible column mapping (handles header variations between quarters)
+  const col = (keys) => {
+    const idx = headers.findIndex(h => keys.some(k => h.includes(k)));
+    return idx >= 0 ? idx : -1;
+  };
+
+  const cols = {
+    province:   col(['province', 'territory']),
+    stream:     col(['program stream', 'stream']),
+    employer:   col(['employer']),
+    address:    col(['address', 'city', 'municipality']),
+    occupation: col(['occupation', 'position title']),
+    positions:  col(['approved positions', 'positions', 'number']),
+    noc:        col(['noc', 'national occupational'])
+  };
+
+  const jobs = [];
+  let uid = 1;
+
+  for (let i = 1; i < lines.length; i++) {
+    if (jobs.length >= 600) break; // cap for performance
+    const vals = parseCSVRow(lines[i]);
+    if (vals.length < 3) continue;
+
+    const get = (c) => (c >= 0 && c < vals.length) ? vals[c].trim().replace(/^"|"$/g, '') : '';
+
+    const employer   = get(cols.employer);
+    const occupation = get(cols.occupation);
+    const province   = get(cols.province);
+    const address    = get(cols.address);
+    const stream     = get(cols.stream);
+    const noc        = get(cols.noc);
+    const positions  = parseInt(get(cols.positions)) || 1;
+
+    if (!employer || !occupation) continue;
+
+    const provinceFull = expandProvince(province);
+    const location     = address ? `${address}, ${province}` : province;
+    const category     = classifyOccupation(occupation, stream);
+    const icon         = categoryIcon(category);
+
+    jobs.push({
+      id: uid++,
+      title: capitalizeWords(occupation),
+      employer: employer,
+      location: location,
+      province: provinceFull,
+      category: category,
+      wage: null,
+      wageNum: 0,
+      type: 'Full-time',
+      positions: positions,
+      posted: new Date().toISOString().split('T')[0],
+      isNew: uid <= 20,
+      isUrgent: false,
+      lmiaStatus: 'LMIA Approved',
+      noc: noc || '—',
+      description: `${employer} has received a positive LMIA under the "${stream || 'Temporary Foreign Worker Program'}" stream to hire ${positions} worker(s) as ${capitalizeWords(occupation)} in ${location}. This employer is officially approved by Employment and Social Development Canada (ESDC) to hire international workers for this role.`,
+      requirements: [
+        'Eligible for a Canadian work permit',
+        'Meet employer-specific qualifications',
+        `Experience as: ${capitalizeWords(occupation)}`
+      ],
+      benefits: [
+        '✅ LMIA-approved employer (Government of Canada)',
+        `📋 Program: ${stream || 'Temporary Foreign Worker Program'}`,
+        `📌 ${positions} position(s) approved`
+      ],
+      icon: icon,
+      jobBankId: null,
+      searchUrl: `https://www.jobbank.gc.ca/jobsearch/jobsearch?searchstring=${encodeURIComponent(employer)}&fsrc=32`
+    });
+  }
+
+  return jobs;
+}
+
+// Robust CSV row parser (handles quoted fields with commas inside)
+function parseCSVRow(line) {
+  const result = [];
+  let cur = '';
+  let inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') {
+      if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+      else inQ = !inQ;
+    } else if (c === ',' && !inQ) {
+      result.push(cur); cur = '';
+    } else {
+      cur += c;
+    }
+  }
+  result.push(cur);
+  return result;
+}
+
+function expandProvince(code) {
+  const map = {
+    'AB': 'Alberta', 'BC': 'British Columbia', 'MB': 'Manitoba',
+    'NB': 'New Brunswick', 'NL': 'Newfoundland and Labrador',
+    'NS': 'Nova Scotia', 'NT': 'Northwest Territories', 'NU': 'Nunavut',
+    'ON': 'Ontario', 'PE': 'Prince Edward Island', 'QC': 'Quebec',
+    'SK': 'Saskatchewan', 'YT': 'Yukon'
+  };
+  return map[code.toUpperCase()] || code;
+}
+
+function classifyOccupation(occ, stream) {
+  const o = occ.toLowerCase();
+  const s = (stream || '').toLowerCase();
+  if (o.includes('nurse') || o.includes('physician') || o.includes('medical') || o.includes('health') || o.includes('care aide')) return 'Healthcare';
+  if (o.includes('driver') || o.includes('truck') || o.includes('transport') || o.includes('courier')) return 'Trucking & Transport';
+  if (o.includes('farm') || o.includes('agri') || o.includes('harvest') || o.includes('greenhouse') || s.includes('agri')) return 'Agriculture & Farming';
+  if (o.includes('software') || o.includes('developer') || o.includes('programmer') || o.includes('analyst') || o.includes('data')) return 'Information Technology';
+  if (o.includes('cook') || o.includes('chef') || o.includes('food') || o.includes('kitchen') || o.includes('hotel') || o.includes('hospitality')) return 'Food & Hospitality';
+  if (o.includes('weld') || o.includes('electrician') || o.includes('plumb') || o.includes('mechanic') || o.includes('millwright')) return 'Skilled Trades';
+  if (o.includes('construct') || o.includes('labour') || o.includes('carpenter') || o.includes('mason') || o.includes('roofer')) return 'Construction';
+  if (o.includes('support worker') || o.includes('caregiver') || o.includes('nanny') || o.includes('home support')) return 'Caregiving';
+  if (o.includes('engineer') || o.includes('architect') || o.includes('surveyor')) return 'Engineering';
+  return 'Other';
+}
+
+function categoryIcon(cat) {
+  const icons = {
+    'Healthcare': '🏥', 'Trucking & Transport': '🚛',
+    'Agriculture & Farming': '🌾', 'Information Technology': '💻',
+    'Food & Hospitality': '🍽️', 'Skilled Trades': '🔧',
+    'Construction': '🏗️', 'Caregiving': '🤝',
+    'Engineering': '⚙️', 'Other': '💼'
+  };
+  return icons[cat] || '💼';
+}
+
+function capitalizeWords(str) {
+  return str.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
 }
 
 function showSkeletons() {
@@ -1275,15 +1469,21 @@ function openDetail(id) {
     </div>
 
     <div class="detail-section">
-      <div class="detail-label">Job Bank Reference</div>
-      <div class="detail-value">#${j.jobBankId}</div>
+      <div class="detail-label">Data Source</div>
+      <div class="detail-value" style="font-size:12px;color:var(--text-secondary);">
+        ${j.searchUrl
+          ? '🇨🇦 ESDC Positive LMIA Employers List — open.canada.ca (Open Government Licence)'
+          : `Job Bank Posting #${j.jobBankId}`}
+      </div>
     </div>
 
     <div class="detail-btn-row">
       <button class="btn-full secondary" onclick="toggleSave(${j.id}); document.getElementById('detailContent').querySelector('.btn-full.secondary').textContent = savedJobs.includes(${j.id}) ? '🔖 Saved' : '🔖 Save Job'">
         ${isSaved ? '🔖 Saved' : '🔖 Save Job'}
       </button>
-      <button class="btn-full primary" onclick="applyJob(${j.id})">Apply on Job Bank ↗</button>
+      <button class="btn-full primary" onclick="applyJob(${j.id})">
+        ${j.searchUrl ? '🔍 Search on Job Bank ↗' : 'View on Job Bank ↗'}
+      </button>
     </div>
   `;
 
@@ -1317,12 +1517,15 @@ function toggleSave(id) {
 
 function applyJob(id) {
   const j = allJobs.find(j => j.id === id);
-  if (j) {
-    showToast(`🔗 Opening Job Bank Canada for ${j.title}…`);
-    setTimeout(() => {
-      window.open(`https://www.jobbank.gc.ca/jobsearch/jobpostingjob/${j.jobBankId}`, '_blank');
-    }, 500);
-  }
+  if (!j) return;
+  showToast(`🔗 Opening Job Bank Canada for ${j.title}…`);
+  setTimeout(() => {
+    // Use direct search URL for real LMIA data, or specific posting URL for demo data
+    const url = j.searchUrl
+      ? j.searchUrl
+      : `https://www.jobbank.gc.ca/jobsearch/jobpostingjob/${j.jobBankId}`;
+    window.open(url, '_blank');
+  }, 500);
 }
 
 // ═══════════════════════════════════════════════════
